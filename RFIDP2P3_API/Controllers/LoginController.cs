@@ -96,7 +96,7 @@ namespace RFIDP2P3_API.Controllers
                     conn.Close();
 
                     _failedLoginTracker.AddOrUpdate(ip, (1, now),
-                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 20
+                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 120
                             ? (1, now)
                             : (old.Attempts + 1, now));
 
@@ -109,7 +109,7 @@ namespace RFIDP2P3_API.Controllers
                     conn.Close();
 
                     _failedLoginTracker.AddOrUpdate(ip, (1, now),
-                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 20
+                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 120
                             ? (1, now)
                             : (old.Attempts + 1, now));
 
@@ -261,9 +261,9 @@ namespace RFIDP2P3_API.Controllers
             if (_failedLoginTracker.TryGetValue(ip, out var entry))
             {
                 if (entry.Attempts >= 3 && 
-                    (now - entry.LastAttempt).TotalSeconds < 20)
+                    (now - entry.LastAttempt).TotalSeconds < 120)
                 {
-                    var wait = 20 - (int)(now - entry.LastAttempt).TotalSeconds;
+                    var wait = 120 - (int)(now - entry.LastAttempt).TotalSeconds;
 
                     return StatusCode(429, new
                     {
