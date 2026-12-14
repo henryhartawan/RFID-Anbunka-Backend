@@ -76,5 +76,27 @@ namespace RFIDP2P3_API.Controllers
             if (remarks != "") return BadRequest(remarks);
             else return Ok("success");
         }
+
+        [HttpPost]
+        public ActionResult<IEnumerable<TN>> Reset(TN dn)
+        {
+            using (SqlConnection conn = new SqlConnection(_configuration))
+            using (SqlCommand cmd = new SqlCommand("sp_Reset_Sync_EDN_TN", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("@Remarks", SqlDbType.VarChar, 100).Direction = ParameterDirection.Output;
+
+                cmd.Parameters.Add(new("@Periode", dn.Periode));
+                cmd.Parameters.Add(new("@Supplier_Code", dn.Supplier_Code));
+                cmd.Parameters.Add(new("@TN_No", dn.TN_No));
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+                remarks = Convert.ToString(cmd.Parameters["@Remarks"].Value);
+                conn.Close();
+            }
+            if (remarks != "") return BadRequest(remarks);
+            else return Ok("success");
+        }
     }
 }
