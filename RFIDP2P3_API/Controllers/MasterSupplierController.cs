@@ -35,6 +35,7 @@ namespace RFIDP2P3_API.Controllers
                     Supplier.Add(new MasterSupplier
                     {
                         SupplierCode = sdr["SupplierCode"].ToString(),
+                        SupplierEDN = sdr["SupplierEDN"].ToString(),
                         SupplierName = sdr["SupplierName"].ToString(),
                         SupplierAlias = sdr["SupplierAlias"].ToString(),
                         Address = sdr["Address"].ToString(),
@@ -89,8 +90,9 @@ namespace RFIDP2P3_API.Controllers
                 cmd.Parameters.Add(new("@State", supplier.State));
                 cmd.Parameters.Add(new("@Country", supplier.Country));
                 cmd.Parameters.Add(new("@UserLogin", supplier.UserLogin));
+                cmd.Parameters.Add(new("@SupplierEDN", supplier.SupplierEDN));
 
-				conn.Open();
+                conn.Open();
 				cmd.ExecuteNonQuery();
 				remarks = Convert.ToString(cmd.Parameters["@Remarks"].Value);
 				conn.Close();

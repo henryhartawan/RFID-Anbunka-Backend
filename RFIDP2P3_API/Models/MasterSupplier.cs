@@ -4,6 +4,7 @@
 	{
 		public string? IUType { get; set; }
 		public string? SupplierCode { get; set; }
+        public string? SupplierEDN { get; set; }
         public string? SupplierName { get; set; }
         public string? SupplierAlias { get; set; }
         public string? Address { get; set; }
