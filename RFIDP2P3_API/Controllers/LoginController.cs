@@ -52,15 +52,12 @@ namespace RFIDP2P3_API.Controllers
             
             string ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "UnknownIP";
             var now = DateTime.UtcNow;
+            
+            var rateLimit = CheckLoginLimit(ip);
 
-            if (_failedLoginTracker.TryGetValue(ip, out var entry))
-            {
-                if (entry.Attempts >= 2 && (now - entry.LastAttempt).TotalSeconds < 120)
-                {
-                    var wait = 120 - (int)(now - entry.LastAttempt).TotalSeconds;
-                    return StatusCode(429, new { message = $"Too many failed login attempts. Please try again in {wait} seconds." });
-                }
-            }
+            if (rateLimit != null)
+                return rateLimit;
+            
             using (SqlConnection conn = new SqlConnection(_configuration))
             using (SqlCommand cmd = new SqlCommand("sp_UserLogin_Sel", conn))
             {
@@ -99,9 +96,12 @@ namespace RFIDP2P3_API.Controllers
                     conn.Close();
 
                     _failedLoginTracker.AddOrUpdate(ip, (1, now),
-                        (key, old) => (now - old.LastAttempt).TotalSeconds > 120 ? (1, now) : (old.Attempts + 1, now));
+                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 20
+                            ? (1, now)
+                            : (old.Attempts + 1, now));
 
-                    return BadRequest("User not found/not active");
+                    return CheckLoginLimit(ip) 
+                           ?? BadRequest("User not found/not active");
                 }
                 else if (!BCrypt.Net.BCrypt.Verify(Login.password, Pwd))
                 {
@@ -109,9 +109,12 @@ namespace RFIDP2P3_API.Controllers
                     conn.Close();
 
                     _failedLoginTracker.AddOrUpdate(ip, (1, now),
-                        (key, old) => (now - old.LastAttempt).TotalSeconds > 120 ? (1, now) : (old.Attempts + 1, now));
+                        (key, old) => (now - old.LastAttempt).TotalSeconds >= 20
+                            ? (1, now)
+                            : (old.Attempts + 1, now));
 
-                    return BadRequest("Incorrect login/password");
+                    return CheckLoginLimit(ip) 
+                           ?? BadRequest("Incorrect login/password");
                 }
                 else
                 {
@@ -249,6 +252,27 @@ namespace RFIDP2P3_API.Controllers
                 success = true, 
                 message = "Logout successful. Token invalidated."
             });
+        }
+        
+        private ActionResult? CheckLoginLimit(string ip)
+        {
+            var now = DateTime.UtcNow;
+
+            if (_failedLoginTracker.TryGetValue(ip, out var entry))
+            {
+                if (entry.Attempts >= 3 && 
+                    (now - entry.LastAttempt).TotalSeconds < 20)
+                {
+                    var wait = 20 - (int)(now - entry.LastAttempt).TotalSeconds;
+
+                    return StatusCode(429, new
+                    {
+                        message = $"Too many failed login attempts. Please try again in {wait} seconds."
+                    });
+                }
+            }
+
+            return null;
         }
     }
 }
